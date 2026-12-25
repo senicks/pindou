@@ -174,24 +174,25 @@ for(let z of [-3.75,-.96,1.30,3.56])for(let x of [-2.05,.51,3.07]){let light=new
 const views=[
 ['全店鸟瞰',[5.2,12,13.4],[0,.54,0],'90 ㎡ · 空间总览','假定净宽 9 米、进深 10 米。前场留出迎宾区，后场集中交件、加工与补货。'],
 ['正上方',[0,18,.02],[0,0,0],'平面布局','桌列间净距约 1.16 米，左侧取豆通道约 1.26 米。长边坐人，短边留给通行。'],
-['进店',[.5,1.63,4.82],[.22,1.2,-3.6],'入口与等候区','前排中间不摆桌。进门后从中桌两侧前往后场右端登记，沿左墙选色。'],
+['进店',[.51,1.6,4.94],[.42,.71,-3.22],'入口与等候区','前排中间不摆桌。进门后从中桌两侧前往后场右端登记，沿左墙选色。'],
 ['座位',[-.45,1.39,2.34],[.51,.84,1.29],'四人拼豆桌','140 × 80 厘米，桌高 75 厘米。每人独立托盘、色碟、支架和镊子。吊灯底距桌面约 1.5 米。'],
 
 ['取豆墙',[-2.96,1.59,3.95],[-4.12,1.32,.84],'三组色号架','每组 15 列 × 7 层，共 315 格。221 色各放一盒，剩余位置加放黑白和高频色。'],
 ['服务台',[-.91,1.92,-.18],[-1.76,1.31,-3.68],'登记 · 交件 · 领取','面向服务台，从右到左依次登记、交件、取件。台后预留约 81 厘米单人操作带。'],
 ['烫豆区',[-1.72,1.59,-3.92],[-3.55,1.24,-4.61],'员工烫制台','双耐热垫，熨斗一用一备。右端放冷却板，上方设集气罩，排风路径待现场确认。'],
 ['库存间',[2.46,1.62,-2.8],[3.42,1.24,-4.67],'约 5 ㎡ · 备货间','移门外滑，L 形货架按层编号。重箱下置，常用色放中层，右侧分类存放工具和包装。'],['桌面特写',[.101,1.074,1.79],[.156,.777,1.503],'坐下看桌面','每人约 70 × 40 厘米。按 2.6 毫米间距示意拼豆图案，左右分别放分色碟与镊子。']]
-let idx=0,tags=false,night=false,dirty=true
+const entry=views.findIndex(([name])=>name==="进店")
+let idx=entry,tags=false,night=false,dirty=true
 const markers=[['成品领取',-3.63,1.27,-3.2],['服务台',-.33,1.45,-3.15],['库存间',3.4,2.2,-4],['取豆墙',-4,2.22,.55],['32 席',.51,.94,1.30],['入口',.51,.15,4.86]]
 for(let [s] of markers){let a=document.createElement('span');a.textContent=s;$('#labels').append(a)}
-function show(i){idx=i;let [name,p,t,title,desc]=views[i];cam.position.set(...p);ctl.target.set(...t);cam.fov=i<2?44:i===8?39:i===2?62:68;cam.zoom=i<2?Math.min(1,cam.aspect*(i===0?1.07:1.14))*(innerWidth<650?.85:1):1;cam.updateProjectionMatrix();ctl.update();$('#panel').innerHTML='<strong>BEAD ISLE　/　0'+(i+1)+'</strong><h2>'+title+'</h2><p>'+desc+'</p>';[...$('nav').children].forEach((a,j)=>a.classList.toggle('on',i===j));dirty=true}
-views.forEach(([n],i)=>{let b=document.createElement('button');b.textContent=n;b.onclick=()=>show(i);$('nav').append(b)})
+function show(i){idx=i;let [name,p,t,title,desc]=views[i];cam.position.set(...p);ctl.target.set(...t);cam.fov=i<2?44:i===8?39:i===entry?T.MathUtils.clamp(T.MathUtils.radToDeg(2*Math.atan(.94/cam.aspect)),59,99):68;cam.zoom=i<2?Math.min(1,cam.aspect*(i===0?1.07:1.14))*(innerWidth<650?.85:1):1;cam.updateProjectionMatrix();ctl.update();$('#panel').innerHTML='<strong>BEAD ISLE　/　0'+(i+1)+'</strong><h2>'+title+'</h2><p>'+desc+'</p>';[...$('nav').children].forEach((a,j)=>a.classList.toggle('on',i===Number(a.dataset.view)));dirty=true}
+views.forEach(([n],i)=>{let b=document.createElement('button');b.dataset.view=i;b.textContent=n;b.onclick=()=>show(i);if(i===entry)$('nav').prepend(b);else $('nav').append(b)})
 $('#tag').onclick=e=>{tags=!tags;e.target.classList.toggle('on',tags);dirty=true}
 $('#clean').onclick=e=>{$('#panel').hidden=!$('#panel').hidden;e.target.textContent=$('#panel').hidden?'显示说明':'隐藏说明'}
 function mood(){scene.background=new T.Color(night?0x243534:0xeeeae1);sky.intensity=night?.57:1.22;sun.intensity=night?.18:2.16;bulbs.forEach(b=>b.intensity=night?3.5:1.08);dirty=true}
 $('#day').onclick=e=>{night=!night;mood();e.target.textContent=night?'切换日景':'切换夜景';e.target.classList.toggle('on',night)}
 function resize(){cam.aspect=innerWidth/innerHeight;r.setSize(innerWidth,innerHeight);show(idx)}
-window.onresize=resize;idx=2;resize();mood();ctl.addEventListener('change',()=>dirty=true)
+window.onresize=resize;resize();mood();ctl.addEventListener('change',()=>dirty=true)
 window.onkeydown=e=>{let k=e.key.toLowerCase();if(!['a','s','d','w'].includes(k))return;let v=cam.getWorldDirection(V());v.y=0;v.normalize().applyAxisAngle(V(0,1,0),{a:1,d:-1,s:2,w:0}[k]*Math.PI/2).multiplyScalar(.24);cam.position.add(v);ctl.target.add(v);ctl.update();dirty=true}
 r.domElement.ondblclick=e=>{let ray=new T.Raycaster;ray.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},cam);let hit=ray.intersectObjects(scene.children.filter(g=>g.visible))[0];if(hit){let d=cam.position.clone().sub(hit.point);ctl.target.copy(hit.point);cam.position.copy(hit.point).addScaledVector(d,.56);ctl.update();dirty=true}}
 function render(){if(dirty){dirty=false;for(let [g,test]of anchors)g.visible=test(cam.position);closeBoard.visible=true;r.render(scene,cam);markers.forEach(([,x,y,z],i)=>{let p=V(x,y,z).project(cam),s=$('#labels').children[i].style;s.display=tags&&p.z<1&&p.z>-1?'':'none';s.left=(1+p.x)*50+'%';s.top=(1-p.y)*50+'%'})}requestAnimationFrame(render)}render()
